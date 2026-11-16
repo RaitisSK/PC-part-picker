@@ -12,7 +12,9 @@ return [
     // Atstāj tukšu: adrese tiek noteikta automātiski. Norādi tikai, ja aiz starpniekservera adrese ir cita.
     'base_url'   => '',
     // true = e-pasti netiek sūtīti, bet ierakstīti storage/mail.log (XAMPP mail() nav iestatīts)
-    'mail_dev'   => true,
-    'mail_from'  => 'no-reply@localhost',
-    'user_agent' => 'PCPartPickerBot/1.0 (skolas projekts)',
+   'mail_dev'   => false,
+    'smtp' => [
+        'user' => 'valgums6@gmail.com',
+        'pass' => 'psuilsmsqyvxdbwx',   // 16-character App Password
+    ],
 ];
