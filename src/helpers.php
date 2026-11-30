@@ -227,7 +227,7 @@ function normalizeComponent(array $d): array
         $store = trim((string) ($row['store'] ?? ''));
         $price = formNumber($row['price'] ?? '');
         if ($store !== '' && $price !== null) {
-            $prices[] = ['store' => $store, 'price' => $price, 'url' => trim((string) ($row['url'] ?? ''))];
+            $prices[] = ['store' => $store, 'price' => $price, 'url' => trim((string) ($row['url'] ?? '')), 'auto' => !empty($row['auto'])];
         }
     }
     return [

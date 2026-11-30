@@ -79,25 +79,6 @@ final class SalidziniFetcher
     /** @throws RuntimeException ja lapu nevar ielādēt */
     public function fetch(string $url): string
     {
-        if (!Url::isSafeHttp($url)) {
-            throw new RuntimeException('Nedroša adrese: ' . $url);
-        }
-        $ch = curl_init($url);
-        curl_setopt_array($ch, [
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_FOLLOWLOCATION => true,
-            CURLOPT_MAXREDIRS      => 3,
-            CURLOPT_TIMEOUT        => 10,
-            CURLOPT_USERAGENT      => (string) config('user_agent'),
-            CURLOPT_PROTOCOLS      => CURLPROTO_HTTP | CURLPROTO_HTTPS,
-        ]);
-        $body = curl_exec($ch);
-        $code = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-        $err = curl_error($ch);
-        curl_close($ch);
-        if ($body === false || $code !== 200) {
-            throw new RuntimeException("Nolasīšana neizdevās ($code) $err");
-        }
-        return (string) $body;
+        return Http::get($url);
     }
 }

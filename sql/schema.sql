@@ -59,7 +59,7 @@ CREATE TABLE retailer_prices (
   store_name VARCHAR(60) NOT NULL,
   price DECIMAL(10,2) NOT NULL,
   url VARCHAR(500) NOT NULL DEFAULT '',
-  source ENUM('manual','salidzini') NOT NULL DEFAULT 'manual',
+  source ENUM('manual','salidzini','shop') NOT NULL DEFAULT 'manual',
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uq_price (component_id, store_name, source),
   FOREIGN KEY (component_id) REFERENCES components(id) ON DELETE CASCADE

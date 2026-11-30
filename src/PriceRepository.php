@@ -10,7 +10,7 @@ final class PriceRepository
      * Sagatavo cenas attēlošanai (tīra funkcija, nav datu bāzes).
      * main   = zemākā salidzini.lv (5★) cena, ja tāda ir, citādi zemākā ievadītā cena
      * others = pārējās cenas no zemākās uz augstāko
-     * stale  = salidzini cena nav atjaunināta > 48 h
+     * stale  = automātiski nolasīta (salidzini/shop) cena nav atjaunināta > 48 h
      *
      * @param list<array> $rows retailer_prices rindas
      * @return array{main:?array,others:list<array>,stale:bool}
@@ -30,7 +30,7 @@ final class PriceRepository
         $main ??= $rows[0] ?? null;
         $others = array_values(array_filter($rows, static fn (array $r): bool => $r !== $main));
 
-        $stale = $main !== null && $main['source'] === 'salidzini'
+        $stale = $main !== null && $main['source'] !== 'manual'
             && new DateTimeImmutable($main['updated_at']) < $now->modify('-' . self::STALE_HOURS . ' hours');
 
         return ['main' => $main, 'others' => $others, 'stale' => $stale];
@@ -100,30 +100,53 @@ final class PriceRepository
         return self::record($componentId, $store, $price, $url, 'salidzini');
     }
 
-    /** @return list<array> administratora ievadītās (manual) cenu rindas */
-    public static function manualRows(int $componentId): array
+    /** @return list<array> administratora rindas (manual un shop) formai; source='shop' = atjaunojas automātiski */
+    public static function adminRows(int $componentId): array
     {
-        $st = Db::pdo()->prepare("SELECT store_name, price, url FROM retailer_prices WHERE component_id = ? AND source = 'manual' ORDER BY price");
+        $st = Db::pdo()->prepare("SELECT store_name, price, url, source FROM retailer_prices WHERE component_id = ? AND source IN ('manual', 'shop') ORDER BY price");
         $st->execute([$componentId]);
         return $st->fetchAll();
     }
 
     /**
-     * Administratora cenu rindas kļūst par komponentes manual cenām: iesniegtās tiek ierakstītas
-     * (ar vēsturi, ja mainījušās), neiesniegtās manual cenas tiek dzēstas.
-     * @param list<array{store:string,price:float,url:string}> $rows
+     * Cena, kas nolasīta no paša veikala produkta lapas. Aizstāj tā paša veikala ievadīto (manual) cenu,
+     * lai nepaliek vecs paraugs blakus īstajai cenai.
      */
-    public static function syncManual(int $componentId, array $rows): void
+    public static function recordShopPrice(int $componentId, string $store, float $price, string $url): bool
     {
+        Db::pdo()->prepare("DELETE FROM retailer_prices WHERE component_id = ? AND store_name = ? AND source = 'manual'")
+            ->execute([$componentId, $store]);
+        return self::record($componentId, $store, $price, $url, 'shop');
+    }
+
+    /**
+     * Administratora cenu rindas kļūst par detaļas cenām: 'auto' rindas ir source='shop' (cenu atjauno skripts),
+     * pārējās source='manual'. Neiesniegtās administratora rindas tiek dzēstas. Nemainīta 'shop' rinda netiek skarta,
+     * lai "atjaunināts" laiks neliktu domāt, ka cena tikko pārbaudīta.
+     * @param list<array{store:string,price:float,url:string,auto:bool}> $rows
+     */
+    public static function syncAdminRows(int $componentId, array $rows): void
+    {
+        $pdo = Db::pdo();
+        $keep = [];
         foreach ($rows as $r) {
-            self::record($componentId, $r['store'], $r['price'], $r['url'], 'manual');
+            $source = !empty($r['auto']) ? 'shop' : 'manual';
+            $keep[$r['store'] . '|' . $source] = true;
+            $cur = $pdo->prepare('SELECT price, url FROM retailer_prices WHERE component_id = ? AND store_name = ? AND source = ?');
+            $cur->execute([$componentId, $r['store'], $source]);
+            $old = $cur->fetch();
+            if ($source === 'shop' && $old && abs((float) $old['price'] - $r['price']) < 0.005 && $old['url'] === $r['url']) {
+                continue;
+            }
+            self::record($componentId, $r['store'], $r['price'], $r['url'], $source);
         }
-        $stores = array_column($rows, 'store');
-        $sql = "DELETE FROM retailer_prices WHERE component_id = ? AND source = 'manual'";
-        if ($stores !== []) {
-            $sql .= ' AND store_name NOT IN (' . implode(',', array_fill(0, count($stores), '?')) . ')';
+        $st = $pdo->prepare("SELECT id, store_name, source FROM retailer_prices WHERE component_id = ? AND source IN ('manual', 'shop')");
+        $st->execute([$componentId]);
+        foreach ($st->fetchAll() as $row) {
+            if (!isset($keep[$row['store_name'] . '|' . $row['source']])) {
+                $pdo->prepare('DELETE FROM retailer_prices WHERE id = ?')->execute([$row['id']]);
+            }
         }
-        Db::pdo()->prepare($sql)->execute([$componentId, ...$stores]);
     }
 
     /** @return array<string,list<array{at:string,price:float}>> veikals => punkti (vecākais pirmais) */

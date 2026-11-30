@@ -62,5 +62,7 @@ function test_normalize_component_casts_and_nulls_blanks(): void
     assertSame(5.0, $n['boost_ghz']);
     assertSame(1, $n['requires_expo']);
     assertSame(0, normalizeComponent(admin_valid_input())['requires_expo']);
-    assertSame([['store' => 'Dateks', 'price' => 349.9, 'url' => 'https://www.dateks.lv/p/1']], $n['prices']);
+    assertSame([['store' => 'Dateks', 'price' => 349.9, 'url' => 'https://www.dateks.lv/p/1', 'auto' => false]], $n['prices']);
+    $auto = normalizeComponent(admin_valid_input(['prices' => [['store' => 'Dateks', 'price' => '349,90', 'url' => 'https://www.dateks.lv/p/1', 'auto' => '1']]]));
+    assertSame(true, $auto['prices'][0]['auto']);
 }

@@ -24,7 +24,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($existing) {
                 ComponentRepository::update($id, $data);
             }
-            PriceRepository::syncManual($id, $data['prices']);
+            PriceRepository::syncAdminRows($id, $data['prices']);
             redirect(url('admin/index.php?saved=1'));
         }
     }
@@ -32,12 +32,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 } else {
     $form = ($existing ?? ['category_id' => $cats[0]['id'] ?? 1, 'tdp_w' => 0, 'requires_expo' => 0]) + array_fill_keys(
         ['name', 'brand', 'summary', 'socket', 'memory_type', 'psu_w', 'length_mm', 'height_mm', 'max_gpu_mm', 'max_cooler_mm', 'cores', 'threads', 'boost_ghz', 'compare_url'], '');
-    $form['prices'] = array_map(static fn (array $r): array => ['store' => $r['store_name'], 'price' => (string) $r['price'], 'url' => $r['url']],
-        $id > 0 ? PriceRepository::manualRows($id) : []);
+    $form['prices'] = array_map(static fn (array $r): array => ['store' => $r['store_name'], 'price' => (string) $r['price'], 'url' => $r['url'], 'auto' => $r['source'] === 'shop' ? '1' : ''],
+        $id > 0 ? PriceRepository::adminRows($id) : []);
 }
 $form['prices'] = array_values($form['prices']);
-while (count($form['prices']) < max(3, count($form['prices']) + 1)) {
-    $form['prices'][] = ['store' => '', 'price' => '', 'url' => ''];
+$priceRowCount = max(3, count($form['prices']) + 1);
+while (count($form['prices']) < $priceRowCount) {
+    $form['prices'][] = ['store' => '', 'price' => '', 'url' => '', 'auto' => ''];
 }
 
 $field = static function (string $label, string $name, string $type = 'text', string $hint = '') use ($form): void {
@@ -74,13 +75,14 @@ render_header('admin', $existing ? 'Labot detaļu' : 'Jauna detaļa');
     <label class="f-check" style="margin-top:1rem"><input type="checkbox" name="requires_expo" value="1"<?= !empty($form['requires_expo']) ? ' checked' : '' ?>> Atmiņai jāieslēdz EXPO/XMP profils (rāda brīdinājumu)</label>
   </section>
   <section class="card card-pad"><h2 style="font-size:1rem;font-weight:500">Cenas un saites</h2>
-    <p class="muted" style="font-size:.78rem;margin:.3rem 0 1rem">Salidzini.lv saite ir avots automātiskajai cenu atjaunināšanai (zemākā 5★ cena) un saitei lietotājiem. Veikalu cenas zemāk ir manuāli ievadītas; tukšas rindas tiek ignorētas, bet izdzēsta rinda noņem cenu.</p>
+    <p class="muted" style="font-size:.78rem;margin:.3rem 0 1rem">Ievadi cenas un saites uz šo produktu dažādos veikalos. Lai automātiski atjauninātu cenas, ievadi saiti uz produkta lapu veikalā un atzīmē "Auto". Tad izpildi skriptu C:\faila lokācīju\ bin\update_prices.php terminālī, lai veikalu cenas tiktu rādītas šajā internet lapā.</p>
     <div class="form-row" style="margin-bottom:1rem"><?php $field('Salidzini.lv saite uz šo produktu', 'compare_url', 'url'); ?></div>
     <?php foreach ($form['prices'] as $i => $row): ?>
       <div class="form-row" style="margin-bottom:.6rem">
         <input class="input" name="prices[<?= $i ?>][store]" value="<?= e((string) $row['store']) ?>" placeholder="Veikals" aria-label="Veikals">
         <input class="input" name="prices[<?= $i ?>][price]" value="<?= e((string) $row['price']) ?>" placeholder="Cena, EUR" inputmode="decimal" aria-label="Cena">
-        <input class="input" name="prices[<?= $i ?>][url]" value="<?= e((string) $row['url']) ?>" placeholder="Saite uz piedāvājumu (https://…)" aria-label="Saite">
+        <input class="input" name="prices[<?= $i ?>][url]" value="<?= e((string) $row['url']) ?>" placeholder="Saite uz produkta lapu (https://…)" aria-label="Saite">
+        <label class="f-check"><input type="checkbox" name="prices[<?= $i ?>][auto]" value="1"<?= !empty($row['auto']) ? ' checked' : '' ?>> Auto</label>
       </div>
     <?php endforeach; ?>
   </section>
