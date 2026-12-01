@@ -21,6 +21,7 @@ function render_header(string $active, string $title): void
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Datora komplektācija · <?= e($title) ?></title>
 <link rel="stylesheet" href="<?= e(url('assets/css/app.css')) ?>">
+<?php $themeCss = $user ? Theme::cssForUser((int) $user['id']) : ''; if ($themeCss !== ''): ?><style id="user-theme"><?= e($themeCss) ?></style><?php endif; ?>
 </head>
 <body>
 <header class="topbar">

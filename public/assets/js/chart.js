@@ -1,7 +1,7 @@
 'use strict';
 // Cenu vēstures grafiks: tīrs SVG bez bibliotēkām.
 // renderPriceChart(series) -> SVG virkne; series = [{name, points:[{at:'YYYY-MM-DD HH:MM:SS', price:Number}]}]
-const PALETTE = ['#5ce1e6', '#e2b05a', '#e5857b', '#9aa7ff', '#8bd17c'];
+const PALETTE = ['var(--accent)', '#e2b05a', '#e5857b', '#9aa7ff', '#8bd17c'];
 
 function esc(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -31,21 +31,21 @@ function renderPriceChart(series) {
   let out = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Cenu vēsture" xmlns="http://www.w3.org/2000/svg" font-family="monospace" font-size="11">`;
   for (let i = 0; i < 4; i++) {
     const v = lo + ((hi - lo) * i) / 3;
-    out += `<line x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="#1c252d"/>`
-         + `<text x="${L - 8}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end" fill="#8b98a5">${fmt(v)} €</text>`;
+    out += `<line x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" style="stroke:var(--border)"/>`
+         + `<text x="${L - 8}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end" style="fill:var(--muted)">${fmt(v)} €</text>`;
   }
-  out += `<text x="${L}" y="${H - 8}" fill="#8b98a5">${ddmm(t0)}</text>`
-       + `<text x="${W - R}" y="${H - 8}" text-anchor="end" fill="#8b98a5">${ddmm(t1)}</text>`;
+  out += `<text x="${L}" y="${H - 8}" style="fill:var(--muted)">${ddmm(t0)}</text>`
+       + `<text x="${W - R}" y="${H - 8}" text-anchor="end" style="fill:var(--muted)">${ddmm(t1)}</text>`;
 
   series.forEach((s, i) => {
     if (!s.points.length) return;
     const color = PALETTE[i % PALETTE.length];
     const coords = s.points.map((p) => `${x(time(p)).toFixed(1)},${y(p.price).toFixed(1)}`);
     if (coords.length > 1) {
-      out += `<polyline fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" points="${coords.join(' ')}"><title>${esc(s.name)}</title></polyline>`;
+      out += `<polyline fill="none" style="stroke:${color}" stroke-width="2" stroke-linejoin="round" points="${coords.join(' ')}"><title>${esc(s.name)}</title></polyline>`;
     }
     const last = coords[coords.length - 1].split(',');
-    out += `<circle cx="${last[0]}" cy="${last[1]}" r="3.5" fill="${color}"><title>${esc(s.name)}: ${fmt(s.points[s.points.length - 1].price)} €</title></circle>`;
+    out += `<circle cx="${last[0]}" cy="${last[1]}" r="3.5" style="fill:${color}"><title>${esc(s.name)}: ${fmt(s.points[s.points.length - 1].price)} €</title></circle>`;
   });
   return out + '</svg>';
 }

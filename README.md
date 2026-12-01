@@ -16,6 +16,22 @@ PHP 8.2+ · MySQL 8 / MariaDB (XAMPP) · HTML/CSS/JS bez ietvariem.
 ### Servera datu bāze no lokālā Apache
 `config.php` `dsn` norādi servera DB adresi (nevis `127.0.0.1`). Servera MySQL jāatļauj savienojumi no tava datora IP (hostinga panelī "Remote MySQL" / "Atļautie hosti"), un ports 3306 nedrīkst būt bloķēts. Ja saņem "Access denied" vai "Connection refused", problēma ir servera pusē, nevis kodā.
 
+## Lietotāja krāsas (profila iestatījumi → Izskats)
+Vienreiz importē `sql/migrations/002_user_theme.sql` (pievieno 3 kolonnas tabulai `users`). Līdz tam vietne strādā ar noklusējuma krāsām,
+bet krāsu saglabāšana rāda kļūdu. Lietotājs izvēlas fonu, tekstu un akcentu (vai gatavu tēmu); pārējie toņi tiek izrēķināti automātiski,
+un nelasāmas kombinācijas netiek pieņemtas. Kods: `src/Theme.php`.
+
+## Īstās cenas no veikalu lapām
+Seed cenas ir tikai paraugs. Lai rādītu īstas cenas:
+1. **Vienreiz** (ja datu bāze izveidota ar vecāku shēmu): importē `sql/migrations/001_shop_source.sql`.
+2. Atrodi preces **produkta lapu** veikalā (nevis sākumlapu) un pārbaudi, vai no tās var nolasīt cenu:
+   `C:\xampp\php\php.exe bin\check_url.php "https://...produkts"`
+   Ja raksta "Cena: 349.9 EUR", lapa der. Ja raksta, ka cena nav atrasta, šis veikals nav nolasāms (nav schema.org datu).
+3. Pievieno saiti: administratora panelī pie detaļas cenu rindā ievadi veikalu, saiti un atzīmē **Auto**, vai masveidā ar CSV:
+   `C:\xampp\php\php.exe bin\import_links.php links.csv` (paraugs: `links.example.csv`).
+4. Atjaunini visas cenas: `C:\xampp\php\php.exe bin\update_prices.php shops`
+   (reizi dienā: Windows Task Scheduler vai serverī cron). Cena, kas nav atjaunota 48 h, tiek atzīmēta "dati novecojuši".
+
 ## Pārcelšana uz serveri
 - `public/` jābūt dokumentu saknei; `src/`, `sql/`, `storage/`, `config.php` paliek ārpus tās.
 - `config.php`: īstā datu bāze, `base_url` (https://tavs-domens.lv), `mail_dev => false`.

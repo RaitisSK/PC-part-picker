@@ -11,6 +11,9 @@ CREATE TABLE users (
   password_hash VARCHAR(255) NOT NULL,
   role ENUM('user','admin') NOT NULL DEFAULT 'user',
   email_verified_at DATETIME NULL,
+  theme_bg CHAR(7) NULL,
+  theme_text CHAR(7) NULL,
+  theme_accent CHAR(7) NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
