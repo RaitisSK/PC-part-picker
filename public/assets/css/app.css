@@ -274,3 +274,13 @@ details.alert > summary::-webkit-details-marker { display: none; }
 .color-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 1rem; }
 .color-field input[type=color] { width: 100%; height: 2.6rem; padding: .2rem; background: var(--bar); border: 1px solid var(--border-2); border-radius: 8px; cursor: pointer; }
 .color-field .mono { font-size: .72rem; color: var(--muted); }
+
+/* Detaļu bildes */
+.product-img img, .build-img img, .side-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: .8rem;}
+.product-img .badge, .side-img .badge, .build-img .tag, .build-img .state { z-index: 2; }
+.part-ico { overflow: hidden; } .part-ico img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.part-hero-card { display: grid; place-items: center; padding: 1rem; background: radial-gradient(circle at 10% 50%, var(--img-1), var(--img-2) 75%); }
+.part-hero { max-width: 100%; max-height: 22rem; object-fit: contain; border-radius: 8px; }
+.admin-thumb { width: 3rem; height: 3rem; object-fit: cover; border-radius: 8px; border: 1px solid var(--border-2); background: var(--surface-2); display: block; }
+.img-current { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; } .img-current .admin-thumb { width: 6rem; height: 6rem; }
+.cmp-img { display: block; width: 100%; max-width: 9rem; height: 6rem; object-fit: contain; margin-bottom: .5rem; border-radius: 8px; background: var(--surface-2); }

@@ -7,7 +7,9 @@ $notice = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     Auth::requireAdmin();
     if (Auth::checkCsrf($_POST['csrf'] ?? null) && ($_POST['action'] ?? '') === 'delete') {
+        $gone = ComponentRepository::find((int) ($_POST['id'] ?? 0));
         ComponentRepository::delete((int) ($_POST['id'] ?? 0));
+        ImageStore::delete($gone['image'] ?? null);
         redirect(url('admin/index.php?deleted=1'));
     }
 }
@@ -36,16 +38,16 @@ render_header('admin', 'Administrēšana');
   <button class="btn" type="submit">Meklēt</button>
 </form>
 <div class="card table-scroll"><table class="table">
-  <thead><tr><th>Nosaukums</th><th>Kategorija</th><th>Ražotājs</th><th class="r">Galvenā cena</th><th></th></tr></thead>
+  <thead><tr><th></th><th>Nosaukums</th><th>Kategorija</th><th>Ražotājs</th><th class="r">Galvenā cena</th><th></th></tr></thead>
   <tbody>
   <?php foreach ($rows as $r): ?>
-    <tr><td><a href="<?= e(url('admin/component.php?id=' . (int) $r['id'])) ?>"><?= e($r['name']) ?></a></td><td><?= e($r['category_name']) ?></td><td><?= e($r['brand']) ?></td>
+    <tr><td style="width:3.6rem"><?= component_img($r, 'admin-thumb') ?></td><td><a href="<?= e(url('admin/component.php?id=' . (int) $r['id'])) ?>"><?= e($r['name']) ?></a></td><td><?= e($r['category_name']) ?></td><td><?= e($r['brand']) ?></td>
       <td class="r mono"><?= $r['price'] !== null ? e(money((float) $r['price'])) : '–' ?></td>
       <td class="r" style="white-space:nowrap"><a class="btn btn-sm" href="<?= e(url('admin/component.php?id=' . (int) $r['id'])) ?>">Labot</a>
         <form method="post" style="display:inline" onsubmit="return confirm('Dzēst šo detaļu? Tā tiks noņemta arī no komplektācijām.')">
           <input type="hidden" name="csrf" value="<?= e(Auth::csrfToken()) ?>"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
           <button class="btn btn-sm" type="submit"><?= icon('trash', 13) ?> Dzēst</button></form></td></tr>
   <?php endforeach; ?>
-  <?php if (!$rows): ?><tr><td colspan="5" class="muted">Nekas netika atrasts.</td></tr><?php endif; ?>
+  <?php if (!$rows): ?><tr><td colspan="6" class="muted">Nekas netika atrasts.</td></tr><?php endif; ?>
   </tbody></table></div>
 <?php render_footer();

@@ -59,7 +59,7 @@ function render_build_panel(array $v, array $draft, bool $readonly = false): voi
         <?php else: ?>
           <div class="part-row">
             <span class="part-cat"><?= e($r['label']) ?></span>
-            <span class="part-main"><span class="part-ico"><?= icon($cat, 18) ?></span>
+            <span class="part-main"><span class="part-ico"><?= component_img($c) ?: icon($cat, 18) ?></span>
               <span><div class="part-name"><a href="<?= e(url('part.php?id=' . (int) $c['id'])) ?>"><?= e($c['name']) ?></a></div><div class="part-meta"><?= e((string) ($c['summary'] ?? '')) ?></div></span></span>
             <span class="part-status<?= $r['ok'] ? '' : ' is-bad' ?>"><?= icon($r['ok'] ? 'shield' : 'warning', 14) ?> <?= $r['ok'] ? 'Saderīgs' : 'Konflikts' ?></span>
             <span class="r mono part-power"><?= $r['slot'] === 'psu' ? '–' : (int) $c['tdp_w'] . ' W' ?></span>
@@ -98,7 +98,7 @@ function render_build_panel(array $v, array $draft, bool $readonly = false): voi
       <div class="side-img">
         <?php $mb = $parts['motherboard'] ?? null; $sockMem = array_filter([$mb['socket'] ?? ($parts['cpu']['socket'] ?? null), $mb['memory_type'] ?? null]); ?>
         <?php if ($sockMem): ?><span class="badge"><?= e(implode(' / ', $sockMem)) ?></span><?php endif; ?>
-        <?= icon('case', 96) ?>
+        <?= (isset($parts['case']) ? component_img($parts['case']) : '') ?: icon('case', 96) ?>
       </div>
       <div class="side-body">
         <div class="side-label"><span>Kopējā cena</span><span class="mono" style="font-size:.7rem">ar PVN</span></div>

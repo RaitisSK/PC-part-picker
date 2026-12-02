@@ -38,6 +38,7 @@ render_header('catalog', (string) $c['name']);
 </div>
 <div class="layout">
   <div class="stack">
+    <?php if (($heroImg = component_img($c, 'part-hero')) !== ''): ?><section class="card part-hero-card"><?= $heroImg ?></section><?php endif; ?>
     <section class="card card-pad"><h2 style="font-size:1rem;font-weight:500;margin-bottom:.8rem">Specifikācijas</h2>
       <dl class="spec-grid">
         <?php foreach ($specs as $k => $v): ?><div><dt><?= e($k) ?></dt><dd><?= e((string) $v) ?></dd></div><?php endforeach; ?>

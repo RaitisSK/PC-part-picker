@@ -1,4 +1,5 @@
 config.php
 storage/*.log
 .superpowers/
-vendor/
+public/uploads/components/*
+!public/uploads/components/.gitkeep

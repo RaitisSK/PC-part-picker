@@ -30,6 +30,7 @@ function render_prices(array $summary, ?string $compareUrl, bool $compact = true
     }
     $others = $compact ? array_slice($summary['others'], 0, 2) : $summary['others'];
     $isSal = $main['source'] === 'salidzini';
+    $isAuto = $main['source'] !== 'manual';   // nolasīta automātiski (salidzini vai veikala lapa)
     ?>
 <div class="prices">
   <div class="price-line is-best">
@@ -46,7 +47,7 @@ function render_prices(array $summary, ?string $compareUrl, bool $compact = true
   </div>
   <?php endforeach; ?>
   <div class="price-src">
-    <?php if ($isSal): ?>
+    <?php if ($isAuto): ?>
       <span>Atjaunināts <?= e(price_time((string) $main['updated_at'])) ?></span>
       <?php if ($summary['stale']): ?><span class="stale">dati novecojuši</span><?php endif; ?>
     <?php endif; ?>
@@ -73,4 +74,14 @@ function component_specs(array $c): array
         'Maks. dzesētāja augstums' => $c['max_cooler_mm'] ? $c['max_cooler_mm'] . ' mm' : null,
         'EXPO profils' => $c['requires_expo'] ? 'Jā, jāieslēdz BIOS' : null,
     ], static fn ($v): bool => $v !== null && $v !== '');
+}
+
+/** <img> detaļas bildei (ja ir un nosaukums drošs), citādi tukša virkne. Izsaucējs parasti raksta: component_img($c) ?: icon(...). */
+function component_img(array $c, string $class = ''): string
+{
+    $src = ImageStore::urlFor($c['image'] ?? null);
+    if ($src === null) {
+        return '';
+    }
+    return '<img' . ($class !== '' ? ' class="' . e($class) . '"' : '') . ' src="' . e($src) . '" alt="' . e((string) ($c['name'] ?? '')) . '" loading="lazy">';
 }

@@ -186,12 +186,26 @@ final class ComponentRepository
             $like = '%' . str_replace(['%', '_'], ['\\%', '\\_'], $q) . '%';
             array_push($args, $like, $like);
         }
-        $st = Db::pdo()->prepare('SELECT c.id, c.name, c.brand, k.name AS category_name FROM components c JOIN categories k ON k.id = c.category_id WHERE '
+        $st = Db::pdo()->prepare('SELECT c.id, c.name, c.brand, k.name AS category_name, c.* FROM components c JOIN categories k ON k.id = c.category_id WHERE '
             . implode(' AND ', $where) . ' ORDER BY k.sort_order, c.name LIMIT 300');
         $st->execute($args);
         $rows = $st->fetchAll();
         $prices = PriceRepository::forComponents(array_column($rows, 'id'));
         return array_map(static fn (array $r): array => $r + ['price' => $prices[(int) $r['id']]['main']['price'] ?? null], $rows);
+    }
+
+    /** Saglabā (vai notīra) detaļas bildes faila nosaukumu. false, ja nosaukums nav drošs vai kolonna nav izveidota (migrācija 003). */
+    public static function setImage(int $id, ?string $file): bool
+    {
+        if ($file !== null && !ImageStore::isSafeName($file)) {
+            return false;
+        }
+        try {
+            Db::pdo()->prepare('UPDATE components SET image = ? WHERE id = ?')->execute([$file, $id]);
+            return true;
+        } catch (PDOException) {
+            return false;
+        }
     }
 
     private static function values(array $d): array

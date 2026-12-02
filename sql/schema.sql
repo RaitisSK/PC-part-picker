@@ -51,6 +51,7 @@ CREATE TABLE components (
   threads TINYINT UNSIGNED NULL,
   boost_ghz DECIMAL(3,1) NULL,
   compare_url VARCHAR(500) NULL,
+  image VARCHAR(120) NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (category_id) REFERENCES categories(id),
   INDEX idx_components_category (category_id, brand)

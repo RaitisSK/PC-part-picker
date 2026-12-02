@@ -16,6 +16,13 @@ PHP 8.2+ · MySQL 8 / MariaDB (XAMPP) · HTML/CSS/JS bez ietvariem.
 ### Servera datu bāze no lokālā Apache
 `config.php` `dsn` norādi servera DB adresi (nevis `127.0.0.1`). Servera MySQL jāatļauj savienojumi no tava datora IP (hostinga panelī "Remote MySQL" / "Atļautie hosti"), un ports 3306 nedrīkst būt bloķēts. Ja saņem "Access denied" vai "Connection refused", problēma ir servera pusē, nevis kodā.
 
+## Detaļu bildes (administratora panelis)
+Vienreiz importē `sql/migrations/003_component_image.sql`. Pie detaļas administratora formā ir sadaļa **Bilde** (JPG, PNG vai WebP, līdz 2 MB).
+Bildes tiek glabātas mapē `public/uploads/components/` (mapei jābūt ar rakstīšanas tiesībām tīmekļa serverim; Linux: `chown -R www-data public/uploads` un `chmod 775`).
+nginx: pievieno `client_max_body_size 2m;` (noklusējums ir 1 MB), un `php.ini`: `upload_max_filesize = 2M`. Mapē `uploads` skripti nedrīkst tikt izpildīti
+(Apache to nodrošina ar `public/uploads/.htaccess`; nginx noklusējuma konfigurācija izpilda tikai `.php` failus, un bildēm vienmēr ir .jpg/.png/.webp).
+Korpusa bilde tiek rādīta arī komplektācijas priekšskatījumā un komplektāciju kartē.
+
 ## Lietotāja krāsas (profila iestatījumi → Izskats)
 Vienreiz importē `sql/migrations/002_user_theme.sql` (pievieno 3 kolonnas tabulai `users`). Līdz tam vietne strādā ar noklusējuma krāsām,
 bet krāsu saglabāšana rāda kļūdu. Lietotājs izvēlas fonu, tekstu un akcentu (vai gatavu tēmu); pārējie toņi tiek izrēķināti automātiski,

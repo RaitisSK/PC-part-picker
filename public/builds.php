@@ -70,7 +70,7 @@ render_header('builds', 'Saglabātās komplektācijas');
     <div class="build-img">
       <?php if ($b['tag']): ?><span class="badge tag"><?= e((string) $b['tag']) ?></span><?php endif; ?>
       <?php if ($isActive): ?><span class="badge badge-ok state"><?= icon('check', 12) ?> Aktīva</span><?php endif; ?>
-      <?= icon('case', 72) ?>
+      <?= (isset($v['parts']['case']) ? component_img($v['parts']['case']) : '') ?: icon('case', 72) ?>
     </div>
     <div class="build-body">
       <div><h2 class="build-title"><?= e((string) $b['name']) ?> <a href="<?= e(url('index.php?open=' . (int) $b['id'])) ?>" aria-label="Rediģēt"><?= icon('pencil', 14) ?></a></h2>

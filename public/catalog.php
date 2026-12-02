@@ -154,7 +154,7 @@ $socketLabel = $cat === 'cpu' ? 'Procesora ligzda' : 'Ligzda';
           $badge = $picked ? '✓ Komplektācijā' : ($it['socket'] && $it['category_slug'] === 'cpu' ? $it['socket'] . ' platforma' : $it['brand']);
       ?>
       <article class="card product<?= $picked ? ' is-picked' : '' ?>">
-        <div class="product-img"><span class="badge<?= $picked ? ' badge-ok' : '' ?>"><?= e($badge) ?></span><?= icon($it['category_slug'], 56) ?></div>
+        <div class="product-img"><span class="badge<?= $picked ? ' badge-ok' : '' ?>"><?= e($badge) ?></span><?= component_img($it) ?: icon($it['category_slug'], 1) ?></div>
         <div class="product-body">
           <h2 class="product-name"><a href="<?= e(url('part.php?id=' . (int) $it['id'])) ?>"><?= e($it['name']) ?></a></h2>
           <div class="product-meta"><?= e($it['summary']) ?></div>
