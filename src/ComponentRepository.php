@@ -17,7 +17,8 @@ final class ComponentRepository
     {
         $st = Db::pdo()->prepare('SELECT c.*, k.slug AS category_slug, k.name AS category_name FROM components c JOIN categories k ON k.id = c.category_id WHERE c.id = ?');
         $st->execute([$id]);
-        return $st->fetch() ?: null;
+        $row = $st->fetch();
+        return $row ? self::withImages([$row])[0] : null;
     }
 
     /** @param list<int> $ids @return array<int,array> id => detaļa */
@@ -31,7 +32,7 @@ final class ComponentRepository
         $st = Db::pdo()->prepare("SELECT c.*, k.slug AS category_slug, k.name AS category_name FROM components c JOIN categories k ON k.id = c.category_id WHERE c.id IN ($in)");
         $st->execute($ids);
         $out = [];
-        foreach ($st->fetchAll() as $r) {
+        foreach (self::withImages($st->fetchAll()) as $r) {
             $out[(int) $r['id']] = $r;
         }
         return $out;
@@ -133,7 +134,7 @@ final class ComponentRepository
         $total = count($items);
         $pages = max(1, (int) ceil($total / self::PER_PAGE));
         $page = min(max(1, (int) ($f['page'] ?? 1)), $pages);
-        return ['items' => array_slice($items, ($page - 1) * self::PER_PAGE, self::PER_PAGE), 'total' => $total, 'page' => $page, 'pages' => $pages];
+        return ['items' => self::withImages(array_slice($items, ($page - 1) * self::PER_PAGE, self::PER_PAGE)), 'total' => $total, 'page' => $page, 'pages' => $pages];
     }
 
     /** Vai detaļa, ievietota slotā, rada konfliktu ar pārējām jau izvēlētajām detaļām. */
@@ -206,6 +207,167 @@ final class ComponentRepository
         } catch (PDOException) {
             return false;
         }
+    }
+
+    // --- papildu bildes (galerija) ----------------------------------------
+
+    /** Pievieno katrai rindai 'images' (papildu bilžu faili); ja tabula vēl nav izveidota (migrācija 004), saraksts ir tukšs. */
+    private static function withImages(array $rows): array
+    {
+        $map = self::imageFiles(array_column($rows, 'id'));
+        foreach ($rows as $i => $r) {
+            $rows[$i]['images'] = $map[(int) $r['id']] ?? [];
+        }
+        return $rows;
+    }
+
+    /** @return array<int,list<string>> component_id => papildu bilžu faili (pēc kārtas) */
+    public static function imageFiles(array $ids): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
+        if ($ids === []) {
+            return [];
+        }
+        try {
+            $in = implode(',', array_fill(0, count($ids), '?'));
+            $st = Db::pdo()->prepare("SELECT component_id, file FROM component_images WHERE component_id IN ($in) ORDER BY sort_order, id");
+            $st->execute($ids);
+            $out = [];
+            foreach ($st->fetchAll() as $r) {
+                $out[(int) $r['component_id']][] = (string) $r['file'];
+            }
+            return $out;
+        } catch (PDOException) {
+            return [];
+        }
+    }
+
+    /** @return list<array{id:int,file:string}> administratora formai */
+    public static function extraImages(int $componentId): array
+    {
+        try {
+            $st = Db::pdo()->prepare('SELECT id, file FROM component_images WHERE component_id = ? ORDER BY sort_order, id');
+            $st->execute([$componentId]);
+            return array_map(static fn (array $r): array => ['id' => (int) $r['id'], 'file' => (string) $r['file']], $st->fetchAll());
+        } catch (PDOException) {
+            return [];
+        }
+    }
+
+    /** Pievieno papildu bildes beigās. false, ja kāds nosaukums nav drošs vai tabula nav izveidota. */
+    public static function addImages(int $componentId, array $files): bool
+    {
+        if ($files === []) {
+            return true;
+        }
+        foreach ($files as $f) {
+            if (!is_string($f) || !ImageStore::isSafeName($f)) {
+                return false;
+            }
+        }
+        $pdo = Db::pdo();
+        try {
+            $pdo->beginTransaction();
+            $max = $pdo->prepare('SELECT COALESCE(MAX(sort_order), 0) FROM component_images WHERE component_id = ?');
+            $max->execute([$componentId]);
+            $n = (int) $max->fetchColumn();
+            $ins = $pdo->prepare('INSERT INTO component_images (component_id, file, sort_order) VALUES (?, ?, ?)');
+            foreach ($files as $f) {
+                $ins->execute([$componentId, $f, ++$n]);
+            }
+            $pdo->commit();
+            return true;
+        } catch (PDOException) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            return false;
+        }
+    }
+
+    /** Dzēš norādītās papildu bildes (tikai šīs detaļas) un atgriež failu nosaukumus, ko jānodzēš no diska. @return list<string> */
+    public static function removeImages(int $componentId, array $imageIds): array
+    {
+        $ids = array_values(array_filter(array_map('intval', $imageIds), static fn (int $i): bool => $i > 0));
+        if ($ids === []) {
+            return [];
+        }
+        try {
+            $pdo = Db::pdo();
+            $in = implode(',', array_fill(0, count($ids), '?'));
+            $sel = $pdo->prepare("SELECT file FROM component_images WHERE component_id = ? AND id IN ($in)");
+            $sel->execute([$componentId, ...$ids]);
+            $files = array_map('strval', $sel->fetchAll(PDO::FETCH_COLUMN));
+            if ($files !== []) {
+                $pdo->prepare("DELETE FROM component_images WHERE component_id = ? AND id IN ($in)")->execute([$componentId, ...$ids]);
+            }
+            return $files;
+        } catch (PDOException) {
+            return [];
+        }
+    }
+
+    /** Papildu bilde kļūst par galveno; iepriekšējā galvenā ieņem tās vietu (ja galvenās nebija, papildu ieraksts pazūd). */
+    public static function promoteImage(int $componentId, int $imageId): bool
+    {
+        $pdo = Db::pdo();
+        try {
+            $pdo->beginTransaction();
+            $sel = $pdo->prepare('SELECT file FROM component_images WHERE id = ? AND component_id = ? FOR UPDATE');
+            $sel->execute([$imageId, $componentId]);
+            $file = $sel->fetchColumn();
+            if ($file === false) {
+                $pdo->rollBack();
+                return false;
+            }
+            $cur = $pdo->prepare('SELECT image FROM components WHERE id = ? FOR UPDATE');
+            $cur->execute([$componentId]);
+            $oldMain = $cur->fetchColumn();
+            $pdo->prepare('UPDATE components SET image = ? WHERE id = ?')->execute([$file, $componentId]);
+            if (is_string($oldMain) && $oldMain !== '') {
+                $pdo->prepare('UPDATE component_images SET file = ? WHERE id = ?')->execute([$oldMain, $imageId]);
+            } else {
+                $pdo->prepare('DELETE FROM component_images WHERE id = ?')->execute([$imageId]);
+            }
+            $pdo->commit();
+            return true;
+        } catch (PDOException) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            return false;
+        }
+    }
+
+    /** Ja galvenās bildes nav, bet papildu ir, pirmā papildu kļūst par galveno. */
+    public static function ensureMain(int $componentId): void
+    {
+        try {
+            $cur = Db::pdo()->prepare('SELECT image FROM components WHERE id = ?');
+            $cur->execute([$componentId]);
+            $main = $cur->fetchColumn();
+            if (is_string($main) && $main !== '') {
+                return;
+            }
+            $first = Db::pdo()->prepare('SELECT id FROM component_images WHERE component_id = ? ORDER BY sort_order, id LIMIT 1');
+            $first->execute([$componentId]);
+            $id = $first->fetchColumn();
+            if ($id !== false) {
+                self::promoteImage($componentId, (int) $id);
+            }
+        } catch (PDOException) {
+            // migrācija vēl nav izpildīta: nekas nav jādara
+        }
+    }
+
+    /** Visi detaļas failu nosaukumi (galvenā + papildu), lai tos nodzēstu, dzēšot detaļu. @return list<string> */
+    public static function allFiles(int $componentId): array
+    {
+        $c = self::find($componentId);
+        if ($c === null) {
+            return [];
+        }
+        return array_values(array_filter(array_merge([$c['image'] ?? null], $c['images'] ?? []), 'is_string'));
     }
 
     private static function values(array $d): array

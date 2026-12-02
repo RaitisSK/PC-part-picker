@@ -21,7 +21,8 @@ function zoomTarget(naturalWidth, stageWidth) {
   return Math.max(naturalWidth || 0, stageWidth * 1.5);
 }
 
-if (typeof document !== 'undefined') {
+if (typeof document !== 'undefined' && !window.__pcppLightbox) {
+  window.__pcppLightbox = true;   // aizsardzība pret dubultu ielādi (citādi bultiņas "izlaistu" bildes)
   (function () {
     let box = null, stage, img, counter, prevBtn, nextBtn;
     let items = [], idx = 0, lastFocus = null;

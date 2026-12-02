@@ -7,9 +7,11 @@ $notice = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     Auth::requireAdmin();
     if (Auth::checkCsrf($_POST['csrf'] ?? null) && ($_POST['action'] ?? '') === 'delete') {
-        $gone = ComponentRepository::find((int) ($_POST['id'] ?? 0));
+        $goneFiles = ComponentRepository::allFiles((int) ($_POST['id'] ?? 0));
         ComponentRepository::delete((int) ($_POST['id'] ?? 0));
-        ImageStore::delete($gone['image'] ?? null);
+        foreach ($goneFiles as $goneFile) {
+            ImageStore::delete($goneFile);
+        }
         redirect(url('admin/index.php?deleted=1'));
     }
 }

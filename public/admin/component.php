@@ -13,29 +13,61 @@ if ($id > 0 && $existing === null) {
 
 $errors = [];
 if (isset($_GET['imgerr'])) {
-    $errors[] = 'Detaļa saglabāta, bet bildi neizdevās saglabāt datu bāzē (vai ir izpildīta migrācija sql/migrations/003_component_image.sql?).';
+    $errors[] = $_GET['imgerr'] === '2'
+        ? 'Detaļa saglabāta, bet papildu bildes neizdevās saglabāt datu bāzē (vai ir izpildīta migrācija sql/migrations/004_component_images.sql?).'
+        : 'Detaļa saglabāta, bet bildi neizdevās saglabāt datu bāzē (vai ir izpildīta migrācija sql/migrations/003_component_image.sql?).';
 }
+$extras = $existing ? ComponentRepository::extraImages($id) : [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $in = $_POST;
-    $upload = $_FILES['image'] ?? null;
-    $hasUpload = is_array($upload) && (int) ($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
-    if (!Auth::checkCsrf($in['csrf'] ?? null)) {
+    if ($in === [] && ImageStore::postTooLarge((int) ($_SERVER['CONTENT_LENGTH'] ?? 0), (string) ini_get('post_max_size'))) {
+        $errors[] = 'Augšupielādējamie faili kopā ir par lieliem (serveris pieņem līdz ' . ini_get('post_max_size') . '). Izvēlies mazāk vai mazākas bildes.';
+    } elseif (!Auth::checkCsrf($in['csrf'] ?? null)) {
         $errors[] = 'Sesija beigusies, mēģini vēlreiz.';
     } else {
         $errors = validateComponent($in);
-        $imageName = null;
-        if ($hasUpload) {
-            $stored = ImageStore::saveUpload($upload);
-            if ($stored['error'] !== null) {
-                $errors[] = $stored['error'];
-            } else {
-                $imageName = $stored['file'];
+        $mainUpload = $_FILES['image'] ?? null;
+        $hasMain = is_array($mainUpload) && (int) ($mainUpload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
+        $newExtras = ImageStore::normalizeFiles($_FILES['images'] ?? []);
+        $removeIds = array_map('intval', (array) ($in['remove_extra'] ?? []));
+        $keptExtras = count(array_filter($extras, static fn (array $x): bool => !in_array((int) $x['id'], $removeIds, true)));
+        if (!ImageStore::canAdd($keptExtras, count($newExtras))) {
+            $errors[] = 'Papildu bilžu var būt līdz ' . ImageStore::MAX_EXTRA . ' (pašlaik paliek ' . $keptExtras . ', jaunas ' . count($newExtras) . ').';
+        }
+
+        $savedFiles = [];   // šajā pieprasījumā saglabātie faili: jādzēš, ja kaut kas neizdodas
+        $mainName = null;
+        $extraNames = [];
+        if ($errors === []) {
+            if ($hasMain) {
+                $stored = ImageStore::saveUpload($mainUpload);
+                if ($stored['error'] !== null) {
+                    $errors[] = $stored['error'];
+                } else {
+                    $mainName = $stored['file'];
+                    $savedFiles[] = $mainName;
+                }
+            }
+            foreach ($newExtras as $file) {
+                if ($errors !== []) {
+                    break;
+                }
+                $stored = ImageStore::saveUpload($file);
+                if ($stored['error'] !== null) {
+                    $errors[] = $file['name'] . ': ' . $stored['error'];
+                } else {
+                    $extraNames[] = $stored['file'];
+                    $savedFiles[] = $stored['file'];
+                }
             }
         }
+
         if ($errors !== []) {
-            ImageStore::delete($imageName);   // forma nav derīga: nesaglabātu bildi neatstāj uz diska
+            foreach ($savedFiles as $f) {
+                ImageStore::delete($f);   // forma nav derīga: nesaglabātas bildes neatstāj uz diska
+            }
         } else {
-            $imageSaved = true;
+            $flag = 0;   // 0 = viss kārtībā, 1 = galvenās bildes kolonna, 2 = papildu bilžu tabula
             try {
                 $data = normalizeComponent($in);
                 $id = $existing ? $id : ComponentRepository::create($data);
@@ -43,15 +75,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     ComponentRepository::update($id, $data);
                 }
                 PriceRepository::syncAdminRows($id, $data['prices']);
-                if ($imageName !== null || !empty($in['remove_image'])) {
-                    $imageSaved = ComponentRepository::setImage($id, $imageName);
-                    $imageSaved ? ImageStore::delete($existing['image'] ?? null) : ImageStore::delete($imageName);
+                if ($mainName !== null || !empty($in['remove_image'])) {
+                    if (ComponentRepository::setImage($id, $mainName)) {
+                        ImageStore::delete($existing['image'] ?? null);
+                    } else {
+                        ImageStore::delete($mainName);
+                        $flag = 1;
+                    }
                 }
+                foreach (ComponentRepository::removeImages($id, $removeIds) as $f) {
+                    ImageStore::delete($f);
+                }
+                if ($extraNames !== [] && !ComponentRepository::addImages($id, $extraNames)) {
+                    foreach ($extraNames as $f) {
+                        ImageStore::delete($f);
+                    }
+                    $flag = 2;
+                }
+                if ((int) ($in['make_main'] ?? 0) > 0) {
+                    ComponentRepository::promoteImage($id, (int) $in['make_main']);
+                }
+                ComponentRepository::ensureMain($id);
             } catch (Throwable $t) {
-                ImageStore::delete($imageName);
+                foreach ($savedFiles as $f) {
+                    ImageStore::delete($f);
+                }
                 throw $t;
             }
-            redirect(url($imageSaved ? 'admin/index.php?saved=1' : 'admin/component.php?id=' . $id . '&imgerr=1'));
+            redirect(url($flag === 0 ? 'admin/index.php?saved=1' : 'admin/component.php?id=' . $id . '&imgerr=' . $flag));
         }
     }
     $form = $in + ['prices' => []];
@@ -93,7 +144,20 @@ render_header('admin', $existing ? 'Labot detaļu' : 'Jauna detaļa');
     <?php $currentImg = $existing ? component_img($existing, 'admin-thumb') : ''; if ($currentImg !== ''): ?>
       <div class="img-current"><?= $currentImg ?><label class="f-check"><input type="checkbox" name="remove_image" value="1"> Dzēst pašreizējo bildi</label></div>
     <?php endif; ?>
-    <div class="field"><label for="f-image">Augšupielādēt jaunu bildi</label><input class="input" id="f-image" type="file" name="image" accept="image/jpeg/*,image/png/*,image/webp/*" multiple></div>
+    <div class="field"><label for="f-image">Augšupielādēt jaunu bildi</label><input class="input" id="f-image" type="file" name="image" accept="image/jpeg,image/png,image/webp"></div>
+  </section>
+  <section class="card card-pad"><h2 style="font-size:1rem;font-weight:500">Papildu bildes <span class="muted" style="font-weight:400;font-size:.8rem">(līdz <?= ImageStore::MAX_EXTRA ?>)</span></h2>
+    <p class="muted" style="font-size:.78rem;margin:.3rem 0 1rem">Vairākas bildes no dažādiem leņķiem. Lietotāji tās redz detaļas lapā un ar dubultklikšķi var palielināt, lai redzētu sīkumus. Vari izvēlēties vairākus failus uzreiz.</p>
+    <?php if ($extras): ?>
+      <div class="extra-grid">
+        <?php foreach ($extras as $x): $xu = ImageStore::urlFor($x['file']); if ($xu === null) { continue; } ?>
+          <div class="extra-item"><img class="admin-thumb big" src="<?= e($xu) ?>" alt="">
+            <label class="f-check"><input type="checkbox" name="remove_extra[]" value="<?= (int) $x['id'] ?>"> Dzēst</label>
+            <label class="f-check"><input type="radio" name="make_main" value="<?= (int) $x['id'] ?>"> Padarīt par galveno</label></div>
+        <?php endforeach; ?>
+      </div>
+    <?php endif; ?>
+    <div class="field"><label for="f-images">Pievienot bildes</label><input class="input" id="f-images" type="file" name="images[]" multiple accept="image/jpeg,image/png,image/webp"></div>
   </section>
   <section class="card card-pad"><h2 style="font-size:1rem;font-weight:500">Saderības parametri</h2>
     <p class="muted" style="font-size:.78rem;margin:.3rem 0 1rem">Aizpildi tikai tos laukus, kas attiecas uz kategoriju; tukšs lauks nozīmē, ka noteikums netiek pārbaudīts.</p>

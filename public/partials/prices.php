@@ -76,12 +76,31 @@ function component_specs(array $c): array
     ], static fn ($v): bool => $v !== null && $v !== '');
 }
 
-/** <img> detaļas bildei (ja ir un nosaukums drošs), citādi tukša virkne. Izsaucējs parasti raksta: component_img($c) ?: icon(...). */
+/** Detaļas bilžu adreses: galvenā pirmā, tad papildu (tikai drošie faila nosaukumi). @return list<string> */
+function component_image_urls(array $c): array
+{
+    $urls = [];
+    foreach (array_merge([$c['image'] ?? null], (array) ($c['images'] ?? [])) as $file) {
+        $u = is_string($file) ? ImageStore::urlFor($file) : null;
+        if ($u !== null) {
+            $urls[] = $u;
+        }
+    }
+    return $urls;
+}
+
+/**
+ * <img> detaļas galvenajai bildei (ja ir un nosaukums drošs), citādi tukša virkne. Izsaucējs parasti raksta: component_img($c) ?: icon(...).
+ * data-full = bilde, ko palielina dubultklikšķis; data-gallery (ja bilžu ir vairākas) = visas bildes pārlūkošanai palielinājumā.
+ */
 function component_img(array $c, string $class = ''): string
 {
     $src = ImageStore::urlFor($c['image'] ?? null);
     if ($src === null) {
         return '';
     }
-    return '<img' . ($class !== '' ? ' class="' . e($class) . '"' : '') . ' src="' . e($src) . '" alt="' . e((string) ($c['name'] ?? '')) . '" loading="lazy">';
+    $all = component_image_urls($c);
+    $gallery = count($all) > 1 ? ' data-gallery="' . e((string) json_encode($all, JSON_UNESCAPED_SLASHES)) . '"' : '';
+    return '<img' . ($class !== '' ? ' class="' . e($class) . '"' : '') . ' src="' . e($src) . '" data-full="' . e($src) . '"' . $gallery
+        . ' title="Dubultklikšķis: palielināt" alt="' . e((string) ($c['name'] ?? '')) . '" loading="lazy">';
 }

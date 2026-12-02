@@ -23,6 +23,12 @@ nginx: pievieno `client_max_body_size 2m;` (noklusējums ir 1 MB), un `php.ini`:
 (Apache to nodrošina ar `public/uploads/.htaccess`; nginx noklusējuma konfigurācija izpilda tikai `.php` failus, un bildēm vienmēr ir .jpg/.png/.webp).
 Korpusa bilde tiek rādīta arī komplektācijas priekšskatījumā un komplektāciju kartē.
 
+## Vairākas bildes un palielināšana
+Vienreiz importē `sql/migrations/004_component_images.sql`. Administratora formā pie detaļas ir **Papildu bildes** (līdz 8, var izvēlēties vairākus failus uzreiz,
+katra līdz 2 MB), ar iespēju dzēst bildi vai padarīt to par galveno. Detaļas lapā bildes redz kā galeriju ar sīktēliem; dubultklikšķis uz jebkuras detaļas bildes
+(arī katalogā un komplektācijā) atver palielinājumu, kurā var šķirstīt bildes ar bultiņām un tuvināt ar vēl vienu dubultklikšķi.
+Kopējam augšupielādes apjomam jāietilpst serveri: nginx `client_max_body_size 20m;`, `php.ini` `post_max_size = 20M`, `upload_max_filesize = 2M`, `max_file_uploads = 20`.
+
 ## Lietotāja krāsas (profila iestatījumi → Izskats)
 Vienreiz importē `sql/migrations/002_user_theme.sql` (pievieno 3 kolonnas tabulai `users`). Līdz tam vietne strādā ar noklusējuma krāsām,
 bet krāsu saglabāšana rāda kļūdu. Lietotājs izvēlas fonu, tekstu un akcentu (vai gatavu tēmu); pārējie toņi tiek izrēķināti automātiski,

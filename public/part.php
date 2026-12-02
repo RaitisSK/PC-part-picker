@@ -38,7 +38,20 @@ render_header('catalog', (string) $c['name']);
 </div>
 <div class="layout">
   <div class="stack">
-    <?php if (($heroImg = component_img($c, 'part-hero')) !== ''): ?><section class="card part-hero-card"><?= $heroImg ?></section><?php endif; ?>
+    <?php $galleryUrls = component_image_urls($c); if ($galleryUrls !== []): ?>
+    <section class="card gallery">
+      <div class="gallery-main">
+        <?= component_img($c, 'part-hero') ?>
+        <button type="button" class="btn btn-sm zoom-btn" data-zoom-open><?= icon('search', 14) ?> Palielināt</button>
+      </div>
+      <?php if (count($galleryUrls) > 1): ?>
+      <div class="gallery-thumbs">
+        <?php foreach ($galleryUrls as $gi => $gu): ?><button type="button" class="thumb<?= $gi === 0 ? ' is-active' : '' ?>" data-thumb="<?= e($gu) ?>" aria-label="Bilde <?= $gi + 1 ?>"><img src="<?= e($gu) ?>" alt="" loading="lazy"></button><?php endforeach; ?>
+      </div>
+      <?php endif; ?>
+      <p class="gallery-hint">Dubultklikšķis uz bildes palielina to, lai redzētu sīkumus.</p>
+    </section>
+    <?php endif; ?>
     <section class="card card-pad"><h2 style="font-size:1rem;font-weight:500;margin-bottom:.8rem">Specifikācijas</h2>
       <dl class="spec-grid">
         <?php foreach ($specs as $k => $v): ?><div><dt><?= e($k) ?></dt><dd><?= e((string) $v) ?></dd></div><?php endforeach; ?>
@@ -51,4 +64,4 @@ render_header('catalog', (string) $c['name']);
     <?php render_prices($summary, $c['compare_url'], false); ?>
     <p class="fineprint">Cenas ir piemēri, nevis aktuāli veikalu piedāvājumi. Piegāde nav iekļauta.</p></aside>
 </div>
-<?php render_footer(['chart.js', 'catalog.js']);
+<?php render_footer(['chart.js', 'catalog.js', 'lightbox.js']); ?>

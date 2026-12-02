@@ -16,7 +16,7 @@ function render_footer(array $extra_js = []): void
     </span>
   </div>
 </footer>
-<?php foreach ($extra_js as $js): ?>
+<?php foreach (array_unique(array_merge($extra_js, ['lightbox.js'])) as $js): ?>
 <script src="<?= e(url('assets/js/' . $js)) ?>"></script>
 <?php endforeach; ?>
 </body>
