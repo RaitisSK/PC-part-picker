@@ -12,9 +12,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif (mb_strlen($message) < 5) {
         $error = 'Apraksti problēmu vismaz dažos vārdos.';
     } else {
-        file_put_contents(dirname(__DIR__) . '/storage/reports.log',
-            formatReport($_POST, $user ? (int) $user['id'] : null, new DateTimeImmutable()), FILE_APPEND | LOCK_EX);
-        $done = true;
+        if (Storage::append(Storage::path('reports.log'), formatReport($_POST, $user ? (int) $user['id'] : null, new DateTimeImmutable()))) {
+            $done = true;
+        } else {
+            $error = 'Ziņojumu neizdevās saglabāt (serverim nav tiesību rakstīt mapē storage). Lūdzu, pastāsti to administratoram.';
+        }
     }
 }
 
