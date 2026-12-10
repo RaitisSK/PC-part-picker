@@ -3,3 +3,5 @@ storage/*.log
 .superpowers/
 public/uploads/components/*
 !public/uploads/components/.gitkeep
+storage/last_page.html
+

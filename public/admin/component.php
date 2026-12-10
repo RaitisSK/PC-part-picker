@@ -172,7 +172,7 @@ render_header('admin', $existing ? 'Labot detaļu' : 'Jauna detaļa');
     <label class="f-check" style="margin-top:1rem"><input type="checkbox" name="requires_expo" value="1"<?= !empty($form['requires_expo']) ? ' checked' : '' ?>> Atmiņai jāieslēdz EXPO/XMP profils (rāda brīdinājumu)</label>
   </section>
   <section class="card card-pad"><h2 style="font-size:1rem;font-weight:500">Cenas un saites</h2>
-    <p class="muted" style="font-size:.78rem;margin:.3rem 0 1rem">Salidzini.lv saite ir avots automātiskajai cenu atjaunināšanai (zemākā 5★ cena) un saitei lietotājiem. Veikalu rindās ievadi veikalu, sākuma cenu un saiti uz PRODUKTA lapu veikalā; atzīmē «Auto», lai cenu automātiski atjauninātu no šīs lapas (skripts bin/update_prices.php). Tukšas rindas tiek ignorētas, bet izdzēsta rinda noņem cenu.</p>
+    <p class="muted" style="font-size:.78rem;margin:.3rem 0 1rem">Veikalu rindās ievadi veikalu, sākuma cenu un saiti uz PRODUKTA lapu veikalā; atzīmē «Auto», lai cenu automātiski atjauninātu no šīs lapas (skripts bin/update_prices.php). Tukšas rindas tiek ignorētas, bet izdzēsta rinda noņem cenu.</p>
     <div class="form-row" style="margin-bottom:1rem"><?php $field('Salidzini.lv saite uz šo produktu', 'compare_url', 'url'); ?></div>
     <?php foreach ($form['prices'] as $i => $row): ?>
       <div class="form-row" style="margin-bottom:.6rem">

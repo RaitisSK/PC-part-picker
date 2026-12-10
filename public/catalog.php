@@ -71,7 +71,7 @@ $socketLabel = $cat === 'cpu' ? 'Procesora ligzda' : 'Ligzda';
 <div class="crumbs">Katalogs / <?= e(CAT_TITLE[$cat]) ?></div>
 <div class="page-head">
   <div>
-    <h1 class="page-title" style="font-size:1.9rem;font-weight:500">Atrodi nākamo jaudas soli.</h1>
+    <h1 class="page-title" style="font-size:1.9rem;font-weight:500">Atrodi sev nākamo datoru.</h1>
     <p class="page-sub">Salīdzini parametrus un veikalu cenas. Pievieno tikai to, kas der.</p>
   </div>
   <form method="get" action="<?= e(url('catalog.php')) ?>" style="min-width:min(100%,19rem)">

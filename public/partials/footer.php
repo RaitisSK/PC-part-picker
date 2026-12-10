@@ -8,7 +8,7 @@ function render_footer(array $extra_js = []): void
 </main>
 <footer class="footer">
   <div class="container footer-in">
-    <span class="footer-note"><?= icon('info', 14) ?> Cenas ir piemēri, nevis aktuāli veikalu piedāvājumi. Piegāde nav iekļauta.</span>
+    <span class="footer-note"><?= icon('info', 14) ?> Cenas ir piemēri, nevis aktuāli veikalu piedāvājumi.</span>
     <span class="footer-links">
       <a href="<?= e(url('help.php')) ?>">Palīdzība</a>
       <a href="<?= e(url('report.php')) ?>">Ziņot par kļūdu</a>

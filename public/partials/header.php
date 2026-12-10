@@ -40,7 +40,8 @@ function render_header(string $active, string $title): void
     </nav>
     <div class="topbar-user">
       <?php if ($user): ?>
-        <button class="icon-btn" type="button" aria-label="Paziņojumi"><?= icon('bell', 17) ?></button>
+        <!-- *Velāk pievienošu notifikāciju pogu. Nepietika laiks viņu izzveidot strādošu. -->
+        <!-- <button class="icon-btn" type="button" aria-label="Paziņojumi"><?= icon('bell', 17) ?></button> -->
         <details class="user-menu">
           <summary><span class="avatar"><?= e(initials((string) $user['display_name'])) ?></span><span class="user-name"><?= e((string) $user['display_name']) ?></span><?= icon('chevron', 14) ?></summary>
           <div class="menu">

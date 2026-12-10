@@ -10,6 +10,27 @@ declare(strict_types=1);
  */
 final class ShopPriceReader
 {
+
+      public static function parsePrice(string $text): ?float
+    {
+        if (preg_match('/-\s*\d/u', $text)) {
+            return null;   // negatīva cena nav derīga
+        }
+        $t = preg_replace('/[^\d.,]/u', '', str_replace("\u{00A0}", ' ', $text)) ?? '';
+        if ($t === '' || !preg_match('/\d/', $t)) {
+            return null;
+        }
+        if (str_contains($t, ',')) {
+            $t = str_replace('.', '', $t);       // punkts = tūkstošu atdalītājs
+            $t = str_replace(',', '.', $t);      // komats = decimālzīme
+        }
+        if (substr_count($t, '.') > 1 || !is_numeric($t)) {
+            return null;
+        }
+        $v = (float) $t;
+        return $v > 0 ? $v : null;
+    }
+    
     public static function read(string $html): ?array
     {
         $dom = new DOMDocument();
@@ -123,6 +144,6 @@ final class ShopPriceReader
         if (is_int($raw) || is_float($raw)) {
             return $raw > 0 ? (float) $raw : null;
         }
-        return is_string($raw) ? SalidziniFetcher::parsePrice($raw) : null;
+        return is_string($raw) ? self::parsePrice($raw) : null;
     }
 }

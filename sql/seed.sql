@@ -80,8 +80,8 @@ INSERT INTO seed_base VALUES
 INSERT INTO retailer_prices (component_id, store_name, price, url, source, updated_at)
 SELECT b.id, s.name, ROUND(b.price * IF(s.name = b.store, 1, 1.04 + 0.02 * s.n), 2), s.url, 'manual', NOW()
 FROM seed_base b CROSS JOIN (
-  SELECT 'Dateks' AS name, 'https://www.dateks.lv/' AS url, 0 AS n
-  UNION ALL SELECT '1a.lv', 'https://www.1a.lv/', 1
+  SELECT 'M79' AS name, 'https://www.m79.lv/' AS url, 0 AS n
+  UNION ALL SELECT 'evelatus.lv', 'https://evelatus.lv/', 1
   UNION ALL SELECT 'RD Electronics', 'https://www.rdveikals.lv/', 2
 ) s;
 

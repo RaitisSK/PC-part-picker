@@ -47,25 +47,5 @@ if ($only === 'all' || $only === 'shops') {
     }
 }
 
-if ($only === 'all' || $only === 'salidzini') {
-    echo "== salidzini.lv (zemākā 5★ cena) ==\n";
-    $components = $pdo->query("SELECT id, name, compare_url FROM components WHERE compare_url IS NOT NULL AND compare_url <> ''")->fetchAll();
-    foreach ($components as $c) {
-        $wait();
-        try {
-            $best = SalidziniFetcher::lowestFiveStar(SalidziniFetcher::parseOffers(Http::get((string) $c['compare_url'])));
-            if ($best === null) {
-                echo "IZLAISTS  {$c['name']}: nav 5★ piedāvājumu, vecā cena paliek\n";
-                $skipped++;
-                continue;
-            }
-            $changed = PriceRepository::recordBestOffer((int) $c['id'], $best['shop'], $best['price'], $best['url']);
-            echo ($changed ? 'MAINĪTA   ' : 'BEZ MAIŅAS ') . "{$c['name']}: {$best['shop']} {$best['price']} EUR\n";
-            $updated++;
-        } catch (Throwable $t) {
-            echo "KĻŪDA     {$c['name']}: {$t->getMessage()}\n";
-            $skipped++;
-        }
-    }
-}
+
 echo "Gatavs: atjaunināti $updated, izlaisti $skipped.\n";
